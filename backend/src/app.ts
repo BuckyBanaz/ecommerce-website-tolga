@@ -1,0 +1,45 @@
+import express from "express";
+import cors from "cors";
+import { env } from "./config/env";
+import { errorHandler, AppError } from "./middlewares/errorMiddleware";
+import { setupSwagger } from "./config/swagger";
+import "./config/redis";
+
+const app = express();
+
+// Configure Cross-Origin Resource Sharing matching our React client URL
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+  })
+);
+
+// Standard HTTP middleware parsers
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Serve Swagger API Interactive documentation UI
+setupSwagger(app);
+
+// Health probe endpoint for monitoring
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    status: "healthy",
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Aggregate API Routers will be registered here under /api/v1
+
+// Catch-all route for 404 undefined paths
+app.all("*", (req, _res, next) => {
+  next(new AppError(`Route ${req.method} ${req.originalUrl} not found`, 404));
+});
+
+// Global exception formatter
+app.use(errorHandler);
+
+export default app;

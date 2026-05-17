@@ -1,0 +1,137 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. Users Model (Customers & Admins)
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         String     @default("customer") // customer, admin, superadmin, moderator
+  avatar       String?
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  orders       Order[]
+  wishlists    Wishlist[]
+
+  @@map("users")
+}
+
+// 2. Categories Model
+model Category {
+  slug      String    @id
+  name      String
+  image     String
+  group     String // indoor, outdoor, bulbs, business, smart, accessories
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  products  Product[]
+
+  @@map("categories")
+}
+
+// 3. Products Model
+model Product {
+  id           String     @id @default(uuid())
+  slug         String     @unique
+  name         String
+  brand        String
+  categorySlug String     @map("category_slug")
+  category     Category   @relation(fields: [categorySlug], references: [slug], onDelete: Restrict, onUpdate: Cascade)
+  price        Float
+  oldPrice     Float?     @map("old_price")
+  rating       Float      @default(0.0)
+  reviewCount  Int        @default(0) @map("review_count")
+  image        String
+  color        String?
+  material     String?
+  style        String?
+  fitting      String?
+  inStock      Boolean    @default(true) @map("in_stock")
+  description  String
+  specs        Json       @default("{}")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  reviews      Review[]
+  wishlists    Wishlist[]
+
+  @@map("products")
+}
+
+// 4. Reviews Model
+model Review {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  rating    Int
+  title     String
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reviews")
+}
+
+// 5. Orders Model
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique @map("order_number")
+  userId          String?     @map("user_id")
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName    String      @map("customer_name")
+  customerEmail   String      @map("customer_email")
+  subtotal        Float
+  shipping        Float
+  total           Float
+  status          String      @default("pending") // pending, processing, shipped, delivered, cancelled
+  paymentMethod   String      @map("payment_method")
+  shippingAddress String      @map("shipping_address")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  items           OrderItem[]
+
+  @@map("orders")
+}
+
+// 6. Order Items Model
+model OrderItem {
+  id           String  @id @default(uuid())
+  orderId      String  @map("order_id")
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String? @map("product_id")
+  productName  String  @map("product_name")
+  productImage String  @map("product_image")
+  quantity     Int
+  price        Float
+  variant      String?
+
+  @@map("order_items")
+}
+
+// 7. Wishlists Model
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, productId])
+  @@map("wishlists")
+}
+
+// 8. CMS Configuration Model
+model CmsConfig {
+  key       String   @id
+  value     Json     @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("cms_config")
+}
