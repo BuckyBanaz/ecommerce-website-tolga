@@ -308,6 +308,81 @@ async function main() {
     },
   });
 
+  // 7. Seed Catalog Attributes
+  console.log("⚙️ Seeding Catalog Attributes (Brands, Colors, etc.)...");
+
+  const attributesSeed = [
+    {
+      key: "brands",
+      values: ["Philips", "Eglo", "Brilliant", "Steinhauer", "Calex"]
+    },
+    {
+      key: "materials",
+      values: ["Glass", "Metal", "Plastic", "Wood", "Concrete", "Rattan"]
+    },
+    {
+      key: "rooms",
+      values: ["Living room", "Bedroom", "Bathroom", "Kitchen", "Outdoor"]
+    },
+    {
+      key: "styles",
+      values: ["Modern", "Industrial", "Vintage", "Classic", "Design"]
+    },
+    {
+      key: "forms",
+      values: ["Round", "Square", "Cylinder", "Globe", "Oval"]
+    },
+    {
+      key: "fittings",
+      values: ["E27", "E14", "GU10", "G9", "Integrated LED"]
+    },
+    {
+      key: "lamp-types",
+      values: ["Dome lamps", "Smart pendant", "Bathroom pendant", "Spotlight"]
+    },
+    {
+      key: "ip-ratings",
+      values: ["IP20", "IP44", "IP65", "IP67"]
+    },
+    {
+      key: "dimmers",
+      values: ["Wall switch", "Remote control", "App", "Not dimmable"]
+    },
+    {
+      key: "switches",
+      values: ["Cord switch", "Touch switch", "Pull switch", "No switch"]
+    }
+  ];
+
+  for (const attr of attributesSeed) {
+    const value = attr.values.map((name, i) => ({ id: `${attr.key}-${i}`, name }));
+    await prisma.cmsConfig.create({
+      data: { key: attr.key, value: value as any }
+    });
+  }
+
+  // Colors & Light Colors need Hex
+  const colorData = [
+    { id: "colors-0", name: "Black", hex: "#000000" },
+    { id: "colors-1", name: "White", hex: "#ffffff" },
+    { id: "colors-2", name: "Gold", hex: "#FFD700" },
+    { id: "colors-3", name: "Silver", hex: "#C0C0C0" },
+    { id: "colors-4", name: "Copper", hex: "#B87333" },
+  ];
+  await prisma.cmsConfig.create({
+    data: { key: "colors", value: colorData as any }
+  });
+
+  const lightColorData = [
+    { id: "light-colors-0", name: "Warm White", hex: "#FDF4E3" },
+    { id: "light-colors-1", name: "Cool White", hex: "#F4FDFF" },
+    { id: "light-colors-2", name: "Neutral White", hex: "#FFFFF0" },
+    { id: "light-colors-3", name: "RGB", hex: "#FF0000" }, 
+  ];
+  await prisma.cmsConfig.create({
+    data: { key: "light-colors", value: lightColorData as any }
+  });
+
   console.log("✨ Seeding completed successfully!");
 }
 

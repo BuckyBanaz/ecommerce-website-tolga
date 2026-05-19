@@ -59,6 +59,9 @@ const createProductSchema = z.object({
   inStock: z.boolean().default(true),
   description: z.string().min(1, "Product description is required").trim(),
   specs: z.record(z.any()).optional().default({}),
+  seoTitle: z.string().optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
+  seoKeywords: z.string().optional().nullable(),
 });
 
 // ==========================================
@@ -118,6 +121,64 @@ export const getGroups = async (
       count: groups.length,
       data: groups,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateGroup = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const parsed = createGroupSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", ");
+      return next(new AppError(`Validation failed: ${errors}`, 400));
+    }
+    
+    // Check if group exists
+    const existingGroup = await prisma.group.findUnique({ where: { id } });
+    if (!existingGroup) {
+      return next(new AppError(`Group not found`, 404));
+    }
+
+    const { name, description } = parsed.data;
+
+    const updatedGroup = await prisma.group.update({
+      where: { id },
+      data: { name, description },
+    });
+
+    res.status(200).json({ success: true, message: "Group updated successfully", data: updatedGroup });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteGroup = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    const existingGroup = await prisma.group.findUnique({ where: { id } });
+    
+    if (!existingGroup) {
+      return next(new AppError(`Group not found`, 404));
+    }
+
+    const categoriesCount = await prisma.category.count({ where: { group: id } });
+    if (categoriesCount > 0) {
+      return next(new AppError(`Cannot delete group. It contains ${categoriesCount} categories. Reassign them first.`, 400));
+    }
+
+    await prisma.group.delete({ where: { id } });
+    res.status(200).json({ success: true, message: "Group deleted successfully" });
   } catch (error) {
     next(error);
   }
@@ -200,6 +261,71 @@ export const getCategories = async (
   }
 };
 
+export const updateCategory = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    const parsed = createCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", ");
+      return next(new AppError(`Validation failed: ${errors}`, 400));
+    }
+
+    // Check if category exists
+    const existingCategory = await prisma.category.findUnique({ where: { slug } });
+    if (!existingCategory) {
+      return next(new AppError(`Category not found`, 404));
+    }
+
+    const { name, image, group } = parsed.data;
+
+    // Verify if mapping group exists
+    const existingGroup = await prisma.group.findUnique({ where: { id: group } });
+    if (!existingGroup) {
+      return next(new AppError(`Target Group mapping "${group}" does not exist in groups registry.`, 400));
+    }
+
+    const updatedCategory = await prisma.category.update({
+      where: { slug },
+      data: { name, image, group },
+    });
+
+    res.status(200).json({ success: true, message: "Category updated successfully", data: updatedCategory });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteCategory = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    
+    const existingCategory = await prisma.category.findUnique({ 
+      where: { slug }, 
+      include: { _count: { select: { products: true } } } 
+    });
+    
+    if (!existingCategory) {
+      return next(new AppError(`Category not found`, 404));
+    }
+    if (existingCategory._count.products > 0) {
+      return next(new AppError(`Cannot delete category. It contains ${existingCategory._count.products} products.`, 400));
+    }
+
+    await prisma.category.delete({ where: { slug } });
+    res.status(200).json({ success: true, message: "Category deleted successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ==========================================
 // 4. PRODUCTS CONTROLLERS
 // ==========================================
@@ -243,6 +369,9 @@ export const createProduct = async (
         inStock: data.inStock,
         description: data.description,
         specs: data.specs,
+        seoTitle: data.seoTitle,
+        seoDescription: data.seoDescription,
+        seoKeywords: data.seoKeywords,
       },
     });
 
@@ -293,5 +422,190 @@ export const getProducts = async (
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const getProductBySlug = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    const product = await prisma.product.findUnique({
+      where: { slug },
+      include: {
+        category: {
+          select: { name: true, group: true },
+        },
+      },
+    });
+
+    if (!product) {
+      return next(new AppError("Product not found", 404));
+    }
+
+    res.status(200).json({
+      success: true,
+      data: product,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProduct = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    const parsed = createProductSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", ");
+      return next(new AppError(`Validation failed: ${errors}`, 400));
+    }
+
+    const existingProduct = await prisma.product.findUnique({ where: { slug } });
+    if (!existingProduct) {
+      return next(new AppError(`Product not found`, 404));
+    }
+
+    const data = parsed.data;
+
+    // Verify target category exists
+    const existingCat = await prisma.category.findUnique({ where: { slug: data.categorySlug } });
+    if (!existingCat) {
+      return next(new AppError(`Category mapping "${data.categorySlug}" does not exist.`, 400));
+    }
+
+    const updatedProduct = await prisma.product.update({
+      where: { slug },
+      data: {
+        name: data.name,
+        brand: data.brand,
+        categorySlug: data.categorySlug,
+        price: data.price,
+        oldPrice: data.oldPrice,
+        image: data.image,
+        color: data.color,
+        material: data.material,
+        style: data.style,
+        fitting: data.fitting,
+        inStock: data.inStock,
+        description: data.description,
+        specs: data.specs,
+        seoTitle: data.seoTitle,
+        seoDescription: data.seoDescription,
+        seoKeywords: data.seoKeywords,
+      },
+    });
+
+    res.status(200).json({ success: true, message: "Product updated successfully", data: updatedProduct });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProduct = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { slug } = req.params;
+    
+    const existingProduct = await prisma.product.findUnique({ where: { slug } });
+    if (!existingProduct) {
+      return next(new AppError(`Product not found`, 404));
+    }
+
+    await prisma.product.delete({ where: { slug } });
+    res.status(200).json({ success: true, message: "Product deleted successfully" });
+  } catch (error) {
+    next(error);
+  }
+};// ====================================================
+// GENERIC ATTRIBUTES CRUD (Brands, Colors, Light Colors, etc.)
+// ====================================================
+
+// Generic helper to get current array
+const getAttributeArray = async (type: string): Promise<any[]> => {
+  const config = await prisma.cmsConfig.findUnique({ where: { key: type } });
+  if (!config || !config.value) return [];
+  if (Array.isArray(config.value)) return config.value;
+  return [];
+};
+
+export const getAttributeItems = (type: string) => async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const items = await getAttributeArray(type);
+    res.json({ success: true, count: items.length, data: items });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const createAttributeItem = (type: string) => async (req: Request, res: Response): Promise<void> => {
+  try {
+    const items = await getAttributeArray(type);
+    const newItem = { id: crypto.randomUUID(), ...req.body };
+    items.push(newItem);
+
+    await prisma.cmsConfig.upsert({
+      where: { key: type },
+      update: { value: items as any },
+      create: { key: type, value: items as any }
+    });
+
+    res.status(201).json({ success: true, message: `${type} item created successfully`, data: newItem });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateAttributeItem = (type: string) => async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    let items = await getAttributeArray(type);
+    const index = items.findIndex((i) => i.id === id);
+    
+    if (index === -1) {
+      res.status(404).json({ success: false, message: "Item not found" });
+      return;
+    }
+
+    items[index] = { ...items[index], ...req.body, id }; // Ensure ID is preserved
+    await prisma.cmsConfig.update({
+      where: { key: type },
+      data: { value: items as any }
+    });
+
+    res.json({ success: true, message: `${type} item updated successfully`, data: items[index] });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const deleteAttributeItem = (type: string) => async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    let items = await getAttributeArray(type);
+    const newItems = items.filter((i) => i.id !== id);
+
+    if (items.length === newItems.length) {
+      res.status(404).json({ success: false, message: "Item not found" });
+      return;
+    }
+
+    await prisma.cmsConfig.update({
+      where: { key: type },
+      data: { value: newItems as any }
+    });
+
+    res.json({ success: true, message: `${type} item deleted successfully` });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
