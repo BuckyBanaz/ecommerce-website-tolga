@@ -32,7 +32,12 @@ app.get("/health", (_req, res) => {
   });
 });
 
+import authRoutes from "./routes/authRoutes";
+import catalogRoutes from "./routes/catalogRoutes";
+
 // Aggregate API Routers will be registered here under /api/v1
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/catalog", catalogRoutes);
 
 // Catch-all route for 404 undefined paths
 app.all("*", (req, _res, next) => {

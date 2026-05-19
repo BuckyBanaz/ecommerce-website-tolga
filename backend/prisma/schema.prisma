@@ -11,7 +11,10 @@ generator client {
 model User {
   id           String     @id @default(uuid())
   name         String
+  firstName    String?    @map("first_name")
+  lastName     String?    @map("last_name")
   email        String     @unique
+  phone        String?    @unique
   passwordHash String     @map("password_hash")
   role         String     @default("customer") // customer, admin, superadmin, moderator
   avatar       String?
@@ -23,7 +26,18 @@ model User {
   @@map("users")
 }
 
-// 2. Categories Model
+// 2. Groups Model (High-level category collections)
+model Group {
+  id          String   @id
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("groups")
+}
+
+// 3. Categories Model
 model Category {
   slug      String    @id
   name      String
@@ -35,6 +49,7 @@ model Category {
 
   @@map("categories")
 }
+
 
 // 3. Products Model
 model Product {

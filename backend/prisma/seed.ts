@@ -15,6 +15,7 @@ async function main() {
   await prisma.review.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
+  await prisma.group.deleteMany();
   await prisma.user.deleteMany();
 
   // 2. Create Users (Demo Admins and Demo Customers)
@@ -71,6 +72,20 @@ async function main() {
       },
     });
     customers.push(u);
+  }
+
+  // 2.5. Create Groups
+  console.log("📂 Creating groups...");
+  const groupsData = [
+    { id: "indoor", name: "Indoor lighting" },
+    { id: "outdoor", name: "Outdoor lighting" },
+    { id: "bulbs", name: "Light bulbs" },
+    { id: "business", name: "Business lighting" },
+    { id: "smart", name: "Smart home" },
+    { id: "accessories", name: "Accessories" },
+  ];
+  for (const group of groupsData) {
+    await prisma.group.create({ data: group });
   }
 
   // 3. Create Categories

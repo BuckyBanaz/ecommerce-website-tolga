@@ -6,88 +6,134 @@ All backend endpoints are prefixed with `/api/v1`. The base URL for local develo
 
 ## 🔑 Authentication APIs
 
-### 1. Register User
+### 1. Register Customer
 * **Endpoint**: `POST /api/v1/auth/register`
 * **Headers**: `Content-Type: application/json`
 * **Request Body**:
 ```json
 {
-  "name": "John Doe",
-  "email": "john@example.com",
-  "password": "securepassword123"
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john.doe@example.com",
+  "phone": "9876543210",
+  "password": "customer123"
 }
 ```
 * **Success Response (201 Created)**:
 ```json
 {
   "success": true,
-  "message": "User registered successfully",
-  "data": {
-    "user": {
-      "id": "78a1cf45-b461-46ab-829d-927914436ae3",
-      "name": "John Doe",
-      "email": "john@example.com",
-      "role": "customer",
-      "avatar": null
-    },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "message": "Customer registered successfully",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "9fe9a154-8674-4ec2-ad09-a35718c531b9",
+    "name": "John Doe",
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "john.doe@example.com",
+    "phone": "9876543210",
+    "role": "customer",
+    "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe"
   }
 }
 ```
 
-### 2. Login User (Customer)
+### 2. Login Customer (Email or Phone)
 * **Endpoint**: `POST /api/v1/auth/login`
-* **Request Body**:
+* **Headers**: `Content-Type: application/json`
+* **Request Body (Using Email)**:
 ```json
 {
-  "email": "john@example.com",
-  "password": "securepassword123"
+  "email": "john.doe@example.com",
+  "password": "customer123"
+}
+```
+* **Request Body (Using Phone)**:
+```json
+{
+  "phone": "9876543210",
+  "password": "customer123"
+}
+```
+* **Request Body (Using Combined emailOrPhone)**:
+```json
+{
+  "emailOrPhone": "john.doe@example.com",
+  "password": "customer123"
 }
 ```
 * **Success Response (200 OK)**:
 ```json
 {
   "success": true,
-  "message": "Logged in successfully",
-  "data": {
-    "user": {
-      "id": "78a1cf45-b461-46ab-829d-927914436ae3",
-      "name": "John Doe",
-      "email": "john@example.com",
-      "role": "customer",
-      "avatar": null
-    },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "message": "Customer logged in successfully",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "9fe9a154-8674-4ec2-ad09-a35718c531b9",
+    "name": "John Doe",
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "john.doe@example.com",
+    "phone": "9876543210",
+    "role": "customer",
+    "avatar": "https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe"
   }
 }
 ```
 
-### 3. Login Admin
-* **Endpoint**: `POST /api/v1/auth/admin-login`
+### 3. Create Admin Account
+* **Endpoint**: `POST /api/v1/auth/create-admin`
+* **Headers**: `Content-Type: application/json`
 * **Request Body**:
 ```json
 {
-  "email": "admin@lamp.com",
-  "password": "admin123"
+  "email": "newadmin@lamp.com",
+  "password": "admin123",
+  "role": "admin"
+}
+```
+* **Success Response (201 Created)**:
+```json
+{
+  "success": true,
+  "message": "ADMIN admin account created successfully",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "3c53562b-9521-42da-9e9f-6e8d63c38b41",
+    "name": "Newadmin (Admin)",
+    "email": "newadmin@lamp.com",
+    "role": "admin",
+    "avatar": "https://api.dicebear.com/7.x/adventurer/svg?seed=newadmin"
+  }
+}
+```
+
+### 4. Login Admin (With Role Protection)
+* **Endpoint**: `POST /api/v1/auth/login-admin`
+* **Headers**: `Content-Type: application/json`
+* **Request Body**:
+```json
+{
+  "email": "newadmin@lamp.com",
+  "password": "admin123",
+  "role": "admin"
 }
 ```
 * **Success Response (200 OK)**:
 ```json
 {
   "success": true,
-  "message": "Admin logged in successfully",
-  "data": {
-    "user": {
-      "id": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-      "name": "Admin User",
-      "email": "admin@lamp.com",
-      "role": "admin",
-      "avatar": "https://api.dicebear.com/7.x/adventurer/svg?seed=admin"
-    },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "message": "ADMIN logged in successfully",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "3c53562b-9521-42da-9e9f-6e8d63c38b41",
+    "name": "Newadmin (Admin)",
+    "email": "newadmin@lamp.com",
+    "role": "admin",
+    "avatar": "https://api.dicebear.com/7.x/adventurer/svg?seed=newadmin"
   }
 }
-```
+``````
 
 ---
 
@@ -370,3 +416,117 @@ All requests to Admin APIs require:
   "message": "Order status updated to shipped"
 }
 ```
+
+### 4. Create Catalog Group
+* **Endpoint**: `POST /api/v1/catalog/groups`
+* **Headers**:
+  - `Content-Type: application/json`
+  - `Authorization: Bearer <token>` *(Admin/Superadmin only)*
+* **Request Body**:
+```json
+{
+  "id": "seasonal",
+  "name": "Seasonal lighting",
+  "description": "Decorative autumn, summer, and winter lighting fixtures"
+}
+```
+* **Success Response (201 Created)**:
+```json
+{
+  "success": true,
+  "message": "Group created successfully",
+  "data": {
+    "id": "seasonal",
+    "name": "Seasonal lighting",
+    "description": "Decorative autumn, summer, and winter lighting fixtures",
+    "createdAt": "2026-05-19T06:00:00.000Z",
+    "updatedAt": "2026-05-19T06:00:00.000Z"
+  }
+}
+```
+
+### 5. Create Catalog Category
+* **Endpoint**: `POST /api/v1/catalog/categories`
+* **Headers**:
+  - `Content-Type: application/json`
+  - `Authorization: Bearer <token>` *(Admin/Superadmin only)*
+* **Request Body**:
+```json
+{
+  "slug": "garden-spots",
+  "name": "Garden spots",
+  "image": "/assets/cat-outdoor.jpg",
+  "group": "outdoor"
+}
+```
+* **Success Response (201 Created)**:
+```json
+{
+  "success": true,
+  "message": "Category created successfully",
+  "data": {
+    "slug": "garden-spots",
+    "name": "Garden spots",
+    "image": "/assets/cat-outdoor.jpg",
+    "group": "outdoor",
+    "createdAt": "2026-05-19T06:00:00.000Z",
+    "updatedAt": "2026-05-19T06:00:00.000Z"
+  }
+}
+```
+
+### 6. Create Catalog Product
+* **Endpoint**: `POST /api/v1/catalog/products`
+* **Headers**:
+  - `Content-Type: application/json`
+  - `Authorization: Bearer <token>` *(Admin/Superadmin only)*
+* **Request Body**:
+```json
+{
+  "name": "Premium Brass Pendant Lamp",
+  "brand": "Lumio",
+  "categorySlug": "pendant-lamps",
+  "price": 129.99,
+  "oldPrice": 169.99,
+  "image": "/assets/cat-pendant.jpg",
+  "color": "Brass",
+  "material": "Metal",
+  "style": "Modern",
+  "fitting": "E27",
+  "inStock": true,
+  "description": "A luxury modern pendant lamp in pure brass with premium finishing.",
+  "specs": {
+    "Warranty": "3 years",
+    "Dimmable": "Yes"
+  }
+}
+```
+* **Success Response (201 Created)**:
+```json
+{
+  "success": true,
+  "message": "Product created successfully",
+  "data": {
+    "slug": "premium-brass-pendant-lamp",
+    "name": "Premium Brass Pendant Lamp",
+    "brand": "Lumio",
+    "categorySlug": "pendant-lamps",
+    "price": 129.99,
+    "oldPrice": 169.99,
+    "image": "/assets/cat-pendant.jpg",
+    "color": "Brass",
+    "material": "Metal",
+    "style": "Modern",
+    "fitting": "E27",
+    "inStock": true,
+    "description": "A luxury modern pendant lamp in pure brass with premium finishing.",
+    "specs": {
+      "Warranty": "3 years",
+      "Dimmable": "Yes"
+    },
+    "createdAt": "2026-05-19T06:00:00.000Z",
+    "updatedAt": "2026-05-19T06:00:00.000Z"
+  }
+}
+```
+
