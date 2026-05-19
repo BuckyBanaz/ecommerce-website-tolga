@@ -40,7 +40,7 @@ const options: swaggerJSDoc.Options = {
     ],
   },
   // Parse routes and controllers for JSDoc documentation decorators
-  apis: ["./src/routes/*.ts", "./src/controllers/*.ts", "./src/routes/**/*.ts"],
+  apis: ["./src/routes/*.ts"],
 };
 
 const swaggerSpec = swaggerJSDoc(options);

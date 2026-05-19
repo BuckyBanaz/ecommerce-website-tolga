@@ -32,12 +32,21 @@ app.get("/health", (_req, res) => {
   });
 });
 
+
 import authRoutes from "./routes/authRoutes";
-import catalogRoutes from "./routes/catalogRoutes";
+import productRoutes from "./routes/productRoutes";
+import categoryRoutes from "./routes/categoryRoutes";
+import brandRoutes from "./routes/brandRoutes";
+import attributeRoutes from "./routes/attributeRoutes";
+import megaMenuRoutes from "./routes/megaMenuRoutes";
 
 // Aggregate API Routers will be registered here under /api/v1
 app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/catalog", catalogRoutes);
+app.use("/api/v1/products", productRoutes);
+app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/brands", brandRoutes);
+app.use("/api/v1/attributes", attributeRoutes);
+app.use("/api/v1/megamenus", megaMenuRoutes);
 
 // Catch-all route for 404 undefined paths
 app.all("*", (req, _res, next) => {
